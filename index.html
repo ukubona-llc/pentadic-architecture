@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ukubona Pentadic OS — #dr-kasenene</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600&family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent1: #c8a96e; /* gold */
+    --accent2: #6e9bc8; /* steel blue */
+    --accent3: #c86e9b; /* rose */
+    --accent4: #6ec8a9; /* teal */
+    --accent5: #9b6ec8; /* violet */
+    --text: #d4d4e0;
+    --muted: #5a5a72;
+    --bright: #f0ede8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    line-height: 1.7;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  header {
+    padding: 4rem 3rem 2rem;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::after {
+    content: 'Ω';
+    position: absolute;
+    right: 2rem;
+    top: 1rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 12rem;
+    color: var(--border);
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--accent1);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    color: var(--bright);
+    font-weight: 700;
+    line-height: 1.15;
+    max-width: 700px;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent1);
+  }
+
+  .subtitle {
+    margin-top: 1rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    max-width: 500px;
+  }
+
+  nav {
+    display: flex;
+    gap: 0;
+    padding: 0 3rem;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  nav button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    padding: 1rem 1.5rem;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+
+  nav button:hover { color: var(--text); }
+  nav button.active { color: var(--accent1); border-bottom-color: var(--accent1); }
+
+  main { padding: 3rem; max-width: 1100px; }
+
+  section { display: none; animation: fadeIn 0.3s ease; }
+  section.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Pentad grid */
+  .pentad-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-bottom: 3rem;
+  }
+
+  .pentad-cell {
+    background: var(--surface);
+    padding: 1.5rem 1rem;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .pentad-cell:hover { background: #161622; }
+
+  .pentad-cell.selected { background: #13131f; }
+
+  .pent-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .pent-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+  }
+
+  .pent-tags {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .pent-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+  }
+
+  .pent-tag span { color: var(--text); }
+
+  .c1 .pent-name { color: var(--accent1); }
+  .c2 .pent-name { color: var(--accent2); }
+  .c3 .pent-name { color: var(--accent3); }
+  .c4 .pent-name { color: var(--accent4); }
+  .c5 .pent-name { color: var(--accent5); }
+
+  .plugin-badge {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.55rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 2px;
+    margin-top: 0.5rem;
+    letter-spacing: 0.05em;
+  }
+
+  .badge-geo { background: rgba(110,155,200,0.15); color: var(--accent2); border: 1px solid rgba(110,155,200,0.3); }
+  .badge-inv { background: rgba(110,200,169,0.15); color: var(--accent4); border: 1px solid rgba(110,200,169,0.3); }
+
+  .detail-panel {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 2rem;
+    margin-bottom: 2rem;
+    display: none;
+  }
+
+  .detail-panel.open { display: block; animation: fadeIn 0.2s ease; }
+
+  /* Pipeline */
+  .pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-bottom: 2rem;
+  }
+
+  .pipe-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 80px;
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .pipe-label, .pipe-eq, .pipe-tag {
+    background: var(--surface);
+    padding: 0.75rem 1rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+  }
+
+  .pipe-label { color: var(--muted); }
+  .pipe-eq { color: var(--text); overflow-x: auto; white-space: nowrap; }
+  .pipe-tag { color: var(--muted); font-size: 0.6rem; text-align: right; }
+
+  .pipe-row.rls .pipe-label { color: var(--accent1); }
+  .pipe-row.jwt .pipe-label { color: var(--accent2); }
+  .pipe-row.njson .pipe-label { color: var(--accent3); }
+  .pipe-row.api .pipe-label { color: var(--accent4); }
+  .pipe-row.ui .pipe-label { color: var(--accent5); }
+
+  /* Math block */
+  .math-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent1);
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 2;
+    color: var(--text);
+  }
+
+  .math-block .comment {
+    color: var(--muted);
+    font-size: 0.68rem;
+  }
+
+  /* Critique section */
+  .critique-item {
+    border: 1px solid var(--border);
+    margin-bottom: 1px;
+  }
+
+  .critique-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .critique-header:hover { background: var(--surface); }
+
+  .critique-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent3);
+    min-width: 24px;
+  }
+
+  .critique-title {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--bright);
+    flex: 1;
+  }
+
+  .critique-status {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+  }
+
+  .status-gap { background: rgba(200,110,155,0.15); color: var(--accent3); }
+  .status-fixable { background: rgba(200,169,110,0.15); color: var(--accent1); }
+  .status-insight { background: rgba(110,200,169,0.15); color: var(--accent4); }
+
+  .critique-body {
+    display: none;
+    padding: 1.25rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.83rem;
+    line-height: 1.8;
+  }
+
+  .critique-body.open { display: block; animation: fadeIn 0.2s; }
+
+  .critique-body code {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    background: var(--bg);
+    padding: 0.1rem 0.35rem;
+    border-radius: 2px;
+    color: var(--accent4);
+  }
+
+  .critique-body .fix {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: var(--bg);
+    border-left: 2px solid var(--accent4);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text);
+    line-height: 2;
+  }
+
+  /* Foundation */
+  .foundation-eq {
+    text-align: center;
+    padding: 3rem 2rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .foundation-eq::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(200,169,110,0.04) 0%, transparent 70%);
+  }
+
+  .eq-main {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.2rem, 3vw, 2rem);
+    color: var(--bright);
+    margin-bottom: 0.5rem;
+  }
+
+  .eq-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); margin: 1.5rem 0; }
+  .col-box { background: var(--surface); padding: 1.5rem; }
+  .col-title { font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1rem; }
+
+  .spine-option {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    margin-bottom: 1px;
+    font-size: 0.83rem;
+  }
+
+  .spine-option strong {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent1);
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--bright);
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  h3 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin: 1.75rem 0 0.75rem;
+  }
+
+  p { font-size: 0.88rem; margin-bottom: 1rem; max-width: 680px; }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+  .tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 2px;
+  }
+
+  @media (max-width: 700px) {
+    main { padding: 1.5rem; }
+    header { padding: 2rem 1.5rem 1.5rem; }
+    nav { padding: 0 1rem; }
+    .pentad-grid { grid-template-columns: 1fr; }
+    .pipe-row { grid-template-columns: 80px 1fr; }
+    .pipe-tag { display: none; }
+    .two-col { grid-template-columns: 1fr; }
+    header::after { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">#dr-kasenene · Plugin OS · Pentadic Resonance</div>
+  <h1>Ukubona<br><em>Pentadic</em> Architecture</h1>
+  <p class="subtitle">State_i = Σ θᵢ (i=0…t) · Append-only · Algebraic · Coherent</p>
+</header>
+
+<nav>
+  <button class="active" onclick="show('pentad', this)">Pentad</button>
+  <button onclick="show('pipeline', this)">Pipeline</button>
+  <button onclick="show('foundation', this)">Foundation</button>
+  <button onclick="show('critique', this)">Critique</button>
+  <button onclick="show('spine', this)">Next Moves</button>
+</nav>
+
+<main>
+
+<!-- PENTAD -->
+<section id="pentad" class="active">
+  <h2>The Five Layers</h2>
+  <p>Click any layer to expand its full mapping. <span style="color:var(--accent2)">Geodesic</span> and <span style="color:var(--accent4)">Invariant</span> are first-class plugins — one navigates external shock, one conserves internal identity.</p>
+
+  <div class="pentad-grid">
+    <div class="pentad-cell c1" onclick="toggleDetail('d1')">
+      <div class="pent-num">01</div>
+      <div class="pent-name">Tensor</div>
+      <div class="pent-tags">
+        <div class="pent-tag">Sensation: <span>Variance</span></div>
+        <div class="pent-tag">Domain: <span>Hz / Music</span></div>
+        <div class="pent-tag">Role: <span>Raw input space</span></div>
+        <div class="pent-tag">Math: <span>x ∈ ℝⁿˣᵐ</span></div>
+      </div>
+    </div>
+    <div class="pentad-cell c2" onclick="toggleDetail('d2')">
+      <div class="pent-num">02</div>
+      <div class="pent-name">Matrix</div>
+      <div class="pent-tags">
+        <div class="pent-tag">Attention: <span>Coupling</span></div>
+        <div class="pent-tag">Domain: <span>Statistics</span></div>
+        <div class="pent-tag">Role: <span>Interaction operator</span></div>
+        <div class="pent-tag">Math: <span>Aₜ = Attn(xₜ)</span></div>
+      </div>
+    </div>
+    <div class="pentad-cell c3" onclick="toggleDetail('d3')">
+      <div class="pent-num">03</div>
+      <div class="pent-name">Vector</div>
+      <div class="pent-tags">
+        <div class="pent-tag">Intention: <span>Shock</span></div>
+        <div class="pent-tag">Domain: <span>Adaptation</span></div>
+        <div class="pent-tag">Role: <span>Control field</span></div>
+        <div class="pent-tag">Math: <span>uₜ = π(θₜ, Aₜ)</span></div>
+      </div>
+      <div class="plugin-badge badge-geo">⊕ GEODESIC PLUGIN</div>
+    </div>
+    <div class="pentad-cell c4" onclick="toggleDetail('d4')">
+      <div class="pent-num">04</div>
+      <div class="pent-name">Eigenmode</div>
+      <div class="pent-tags">
+        <div class="pent-tag">Reaction: <span>Error</span></div>
+        <div class="pent-tag">Domain: <span>Invariants & Fractals</span></div>
+        <div class="pent-tag">Role: <span>Spectral decomp.</span></div>
+        <div class="pent-tag">Math: <span>θₜ = Σₖ αₖφₖ</span></div>
+      </div>
+      <div class="plugin-badge badge-inv">⊕ INVARIANT PLUGIN</div>
+    </div>
+    <div class="pentad-cell c5" onclick="toggleDetail('d5')">
+      <div class="pent-num">05</div>
+      <div class="pent-name">Scalar</div>
+      <div class="pent-tags">
+        <div class="pent-tag">Action: <span>Update</span></div>
+        <div class="pent-tag">Domain: <span>Technology</span></div>
+        <div class="pent-tag">Role: <span>Observable collapse</span></div>
+        <div class="pent-tag">Math: <span>yₜ = h(θₜ)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail panels -->
+  <div class="detail-panel" id="d1">
+    <h3>01 · Tensor — Sensation / Variance</h3>
+    <p>The raw sensory layer. Multi-dimensional input streams carrying full variance — frequency-domain richness, temporal fluctuation, signal texture. <strong>Nothing is compressed here.</strong> Music and Hz are not metaphors: they index the actual spectral bandwidth of incoming data.</p>
+    <div class="math-block">
+      xₜ ∈ ℝⁿˣᵐ<br>
+      <span class="comment">// n = signal dimensions, m = time steps</span><br>
+      Cov(xₜ) = σ² · I + noise_field<br>
+      <span class="comment">// Full covariance retained — no premature compression</span>
+    </div>
+    <div class="tag-row">
+      <span class="tag">raw input</span><span class="tag">signal richness</span><span class="tag">spectral</span><span class="tag">no loss</span>
+    </div>
+  </div>
+
+  <div class="detail-panel" id="d2">
+    <h3>02 · Matrix — Attention / Coupling / Statistics</h3>
+    <p>Pairwise and higher-order interactions. The attention mechanism maps which dimensions of the input tensor couple strongly. Covariance, mutual information, cross-correlations — this layer produces the <em>interaction landscape</em> the system actually operates in.</p>
+    <div class="math-block">
+      Aₜ = softmax(QKᵀ/√d) · V<br>
+      <span class="comment">// Or empirical: Aₜ = xₜᵀxₜ / (n-1)  (sample covariance)</span><br>
+      Coupling strength: κᵢⱼ = |Aₜ[i,j]|
+    </div>
+    <div class="tag-row">
+      <span class="tag">covariance</span><span class="tag">attention</span><span class="tag">coupling</span><span class="tag">statistics</span>
+    </div>
+  </div>
+
+  <div class="detail-panel" id="d3">
+    <h3>03 · Vector — Intention / Shock / Geodesic (Without)</h3>
+    <p>Directed drives. Policy vectors. The "shock" is any adversarial perturbation arriving from outside the system. The <strong>Geodesic Plugin</strong> (Without) computes the minimal-energy adaptation path through the external manifold — not a linear correction but a true curved-space trajectory.</p>
+    <div class="math-block">
+      Geodesic equation: D²θ/dt² + Γ(θ)(dθ/dt, dθ/dt) = 0<br>
+      <span class="comment">// Γ = Christoffel symbols of metric g(θ)</span><br><br>
+      Practical options for g(θ):<br>
+      · Fisher Information Metric (natural gradient)<br>
+      · Empirical covariance (online estimated)<br>
+      · Learned metric g_ψ(θ)
+    </div>
+    <div class="tag-row">
+      <span class="tag">external</span><span class="tag">minimal energy</span><span class="tag">non-euclidean</span><span class="tag">shock resilience</span>
+    </div>
+  </div>
+
+  <div class="detail-panel" id="d4">
+    <h3>04 · Eigenmode — Reaction / Error / Invariant (Within)</h3>
+    <p>Natural modes of the system. Error-driven resonance. The <strong>Invariant Plugin</strong> (Within) enforces conservation laws — not a threshold check but a genuine projection back onto the constraint manifold. Ukubona Pentadic Variants live here as a <em>catalog of admissible symmetries</em>, not an additional layer.</p>
+    <div class="math-block">
+      θₜ = Σₖ αₖ φₖ  (spectral decomposition)<br><br>
+      Conservation law: I(θᵗ⁺¹) = I(θᵗ)<br>
+      Constraint: C(θ) = 0<br>
+      <span class="comment">// Enforcement: project onto {θ : C(θ)=0}</span><br>
+      <span class="comment">// Or: Lagrangian correction step</span><br><br>
+      Ukubona variants → basis of admissible invariants
+    </div>
+    <div class="tag-row">
+      <span class="tag">internal</span><span class="tag">conservation</span><span class="tag">self-similar</span><span class="tag">fractals</span><span class="tag">Ukubona</span>
+    </div>
+  </div>
+
+  <div class="detail-panel" id="d5">
+    <h3>05 · Scalar — Action / Update / Technology</h3>
+    <p>The final observable collapse. After all upstream processing, a scalar decision or output. This is what ships. UI, API responses, JWT tokens, .NJSON entries — all are projections of the scalar layer. Technology is the <em>name</em> for this layer because technology is what happens when the full compression succeeds.</p>
+    <div class="math-block">
+      yₜ = h(θₜ)  (observation function)<br>
+      θᵗ⁺¹ appended to ledger<br>
+      <span class="comment">// Never overwrite — always append</span><br>
+      State_i = Σ θₖ (k=0…t)
+    </div>
+    <div class="tag-row">
+      <span class="tag">action</span><span class="tag">output</span><span class="tag">append</span><span class="tag">observable</span>
+    </div>
+  </div>
+</section>
+
+<!-- PIPELINE -->
+<section id="pipeline">
+  <h2>Algorithmic Pipeline</h2>
+  <p>Five execution paths, each a truncation of the full RLS loop. More layers = more adaptation. Less layers = more speed / security / simplicity. All terminate at the scalar action — all append to ledger.</p>
+
+  <div class="pipeline">
+    <div class="pipe-row rls">
+      <div class="pipe-label">RLS</div>
+      <div class="pipe-eq">θᵗ → l₀+Σwᵢ·lᵢ → f(σ²,λ,ε) → γ|ε_fgt|² → l(θᵗ⁺¹)</div>
+      <div class="pipe-tag">Full adaptive</div>
+    </div>
+    <div class="pipe-row jwt">
+      <div class="pipe-label">JWT</div>
+      <div class="pipe-eq">θᵗ → l₀+Σwᵢ·lᵢ → f(σ²,λ,ε) → l(θᵗ⁺¹)</div>
+      <div class="pipe-tag">Tokenized</div>
+    </div>
+    <div class="pipe-row njson">
+      <div class="pipe-label">.NJSON</div>
+      <div class="pipe-eq">θᵗ → l₀+Σwᵢ·lᵢ → f(σ²,λ,ε)</div>
+      <div class="pipe-tag">Ledger state</div>
+    </div>
+    <div class="pipe-row api">
+      <div class="pipe-label">API</div>
+      <div class="pipe-eq">θᵗ → l₀+Σwᵢ·lᵢ</div>
+      <div class="pipe-tag">Weighted input</div>
+    </div>
+    <div class="pipe-row ui">
+      <div class="pipe-label">UI</div>
+      <div class="pipe-eq">θᵗ → l(θᵗ⁺¹)</div>
+      <div class="pipe-tag">Pure projection</div>
+    </div>
+  </div>
+
+  <h3>Where plugins intercept</h3>
+  <div class="two-col">
+    <div class="col-box">
+      <div class="col-title" style="color:var(--accent2)">⊕ Geodesic Plugin — Between Vector and Eigenmode</div>
+      <p style="font-size:0.82rem">Intercepts between <code>f(σ²,λ,ε)</code> and the forgetting gate. Reweights the update direction using the metric tensor g(θ) before error-gating applies. This is where external shock is absorbed without breaking internal structure.</p>
+    </div>
+    <div class="col-box">
+      <div class="col-title" style="color:var(--accent4)">⊕ Invariant Plugin — At ledger append</div>
+      <p style="font-size:0.82rem">Fires just before <code>l(θᵗ⁺¹)</code> is written. Validates C(θ)=0 and if violated, projects back onto the constraint manifold. This guarantees the ledger only contains states that conserve the Ukubona invariant set.</p>
+    </div>
+  </div>
+
+  <h3>TMVES = f(VCSEU)</h3>
+  <div class="math-block">
+    TMVES: Transformations · Modes · Variance · Error · Survival<br>
+    VCSEU: Value · Compression · Shock · Environment · Update<br><br>
+    <span class="comment">// Lessons := what survives perturbation(VCSEU)</span><br>
+    <span class="comment">// Compression is the daily metric — Proverbs 1:20</span><br>
+    <span class="comment">// "Wisdom cries aloud in the street" = adversarial environment is the test</span>
+  </div>
+</section>
+
+<!-- FOUNDATION -->
+<section id="foundation">
+  <h2>The Foundation</h2>
+  <p>One equation underlies the entire curriculum. Everything else is structure built on top of it.</p>
+
+  <div class="foundation-eq">
+    <div class="eq-main">State<sub>i</sub> = Σ θₖ &nbsp;(k = 0 … t)</div>
+    <div class="eq-sub">A projection of history — append-only — provenance guaranteed</div>
+  </div>
+
+  <p>This is not a convenience. It is an <em>epistemological commitment</em>: the system's current belief is always the cumulative sum of all prior parameterizations. No state is ever destroyed. Time is compressed, not erased.</p>
+
+  <h3>What this enables</h3>
+  <div class="two-col">
+    <div class="col-box">
+      <div class="col-title">Analytical (FastAPI ledger engine)</div>
+      <p style="font-size:0.82rem">Because history is fully preserved in the nested .NJSON ledger, FastAPI can sweep back over any window to detect: eigenmode drift, emerging invariants, compression ratios, perturbation signatures, and resilience decay — none of which are visible from a point estimate.</p>
+    </div>
+    <div class="col-box">
+      <div class="col-title">Structural (RLS correctness)</div>
+      <p style="font-size:0.82rem">RLS is itself a special case of the append-only credo: the sufficient statistics (XᵀX, Xᵀy) are cumulative projections. The forgetting factor λ is the only concession to non-stationarity — a controlled, explicit form of lossy compression.</p>
+    </div>
+  </div>
+
+  <h3>Timestamp index</h3>
+  <div class="math-block">
+    timestamp_idx: NUMERIC(12,6)<br>
+    <span class="comment">// Days since 1960-01-01 — consistent, monotonic, culture-independent</span><br>
+    <span class="comment">// Decimal fraction = intra-day resolution</span><br>
+    <span class="comment">// Never timezone-dependent — a true scalar coordinate on the time manifold</span>
+  </div>
+</section>
+
+<!-- CRITIQUE -->
+<section id="critique">
+  <h2>Open Gaps & Tightening Moves</h2>
+  <p>The architecture is algebraically coherent and poetically complete. These are the precise places where closing the gap converts it from a strong framework into a fully implementable dynamical system.</p>
+
+  <div class="critique-item">
+    <div class="critique-header" onclick="toggleCritique('c1')">
+      <div class="critique-num">01</div>
+      <div class="critique-title">Missing: single state manifold 𝓜 with metric g</div>
+      <div class="critique-status status-gap">GAP</div>
+    </div>
+    <div class="critique-body" id="c1">
+      Right now θᵗ, the pentad layers, and the pipeline flows are loosely coupled. What unifies them is a single update operator Φ on a state manifold 𝓜 with a metric g. Without this, "geodesic" and "invariant" are parallel metaphors — not mathematically coupled.
+      <div class="fix">
+        θᵗ⁺¹ = Φ(θᵗ, xₜ, εₜ)<br>
+        where g(θ) defines geodesics (Geodesic plugin)<br>
+        and   C(θ) = 0 defines invariants (Invariant plugin)<br>
+        and   εₜ is the error field from layer 04
+      </div>
+    </div>
+  </div>
+
+  <div class="critique-item">
+    <div class="critique-header" onclick="toggleCritique('c2')">
+      <div class="critique-num">02</div>
+      <div class="critique-title">Geodesic plugin needs a metric, not a linear correction</div>
+      <div class="critique-status status-fixable">FIXABLE</div>
+    </div>
+    <div class="critique-body" id="c2">
+      The current implementation uses <code>theta_t - (shock * curvature)</code>. That is rescaled gradient descent — it collapses the geodesic distinction. A true geodesic update requires either: (a) Fisher Information Metric for natural gradient, (b) empirical online-estimated covariance, or (c) learned metric network g_ψ(θ).
+      <div class="fix">
+        Natural gradient option:<br>
+        θᵗ⁺¹ = θᵗ - η · F(θᵗ)⁻¹ · ∇L(θᵗ)<br>
+        where F(θ) = E[∇log p(x|θ) ∇log p(x|θ)ᵀ]<br><br>
+        Fisher Information = the metric tensor on the parameter manifold
+      </div>
+    </div>
+  </div>
+
+  <div class="critique-item">
+    <div class="critique-header" onclick="toggleCritique('c3')">
+      <div class="critique-num">03</div>
+      <div class="critique-title">Invariant plugin needs a conservation law, not a stability threshold</div>
+      <div class="critique-status status-fixable">FIXABLE</div>
+    </div>
+    <div class="critique-body" id="c3">
+      <code>norm > 1e-4</code> checks non-collapse — it does not enforce invariance. Real invariance requires defining an energy-like quantity E(θ) or structural constraint C(θ)=0 and enforcing it at every append step.
+      <div class="fix">
+        # Define conserved quantity<br>
+        def invariant_E(theta): return np.dot(theta, theta)  # simplest<br><br>
+        # Enforce at append<br>
+        if abs(invariant_E(theta_next) - invariant_E(theta_t)) > tol:<br>
+        &nbsp;&nbsp;theta_next = project_onto_constraint(theta_next)<br><br>
+        Ukubona variants → define the specific E or C for each context
+      </div>
+    </div>
+  </div>
+
+  <div class="critique-item">
+    <div class="critique-header" onclick="toggleCritique('c4')">
+      <div class="critique-num">04</div>
+      <div class="critique-title">Ukubona Variants are a symmetry catalog, not a fifth layer</div>
+      <div class="critique-status status-insight">INSIGHT</div>
+    </div>
+    <div class="critique-body" id="c4">
+      The Ukubona Pentadic Variants are mathematically stronger if treated as a <em>basis set of admissible invariants across contexts</em> — a constraint library / symmetry catalog — rather than another layer sitting on top of the pentad. This makes them the <em>constitution</em> of the Invariant plugin, not a structural sibling.
+      <div class="fix">
+        Ukubona_invariants = {<br>
+        &nbsp;&nbsp;"cultural_norm": C₁(θ) = 0,<br>
+        &nbsp;&nbsp;"domain_conservation": C₂(θ) = 0,<br>
+        &nbsp;&nbsp;"fractal_self_similarity": C₃(θ) = 0,<br>
+        &nbsp;&nbsp;...<br>
+        }<br>
+        # Each context selects its admissible subset
+      </div>
+    </div>
+  </div>
+
+  <div class="critique-item">
+    <div class="critique-header" onclick="toggleCritique('c5')">
+      <div class="critique-num">05</div>
+      <div class="critique-title">Choose a primary spine: control-theoretic or information-geometric</div>
+      <div class="critique-status status-gap">GAP</div>
+    </div>
+    <div class="critique-body" id="c5">
+      The system currently draws from both control theory (RLS, adaptation) and information geometry (geodesics on belief manifolds) without declaring which is primary. Both are valid — but mixing them without a declared spine creates implementation ambiguity at the plugin boundary.
+      <div class="fix">
+        Option A — Control-theoretic spine:<br>
+        RLS = estimator, geodesic = optimal control path,<br>
+        invariant = stability constraint (Lyapunov)<br><br>
+        Option B — Information-geometric spine:<br>
+        θ = distribution parameters, geodesic = natural gradient,<br>
+        invariants = sufficient statistics<br><br>
+        Recommendation: Option B — more natural for the ledger/compression framing
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NEXT MOVES -->
+<section id="spine">
+  <h2>Next Computational Moves</h2>
+  <p>Ordered by leverage — what tightens the most structure with the least additional machinery.</p>
+
+  <div class="spine-option">
+    <strong>MOVE 1 · HIGH LEVERAGE</strong>
+    Define three primitives: θ ∈ 𝓜, metric g(θ), constraint C(θ)=0. Everything else (JWT, API, UI, ledger) becomes a view of θ rather than a separate system. This is the single move that makes the pentad implementable rather than expressive.
+  </div>
+
+  <div class="spine-option">
+    <strong>MOVE 2 · GEODESIC PLUGIN</strong>
+    Implement natural gradient as the metric. Replace the linear correction with F(θ)⁻¹·∇L — use the Sherman-Morrison online update for the inverse so it stays O(n²) not O(n³). Test on a toy RLS problem with adversarial noise injection.
+  </div>
+
+  <div class="spine-option">
+    <strong>MOVE 3 · INVARIANT PLUGIN</strong>
+    Formalize the first two Ukubona constraints as explicit C(θ)=0 equations. Implement the projection step in the ledger append function. Measure: how often does a high-shock update violate invariance? That ratio is your resilience index.
+  </div>
+
+  <div class="spine-option">
+    <strong>MOVE 4 · LEDGER ANALYTICS</strong>
+    Implement eigen-decomposition over historical ledger slices in the FastAPI /ledger/insights endpoint. Specifically: compute the dominant eigenmodes of the cumulative covariance Σθₖθₖᵀ over a rolling window. Emergent stable eigenmodes = the system's "learned invariants."
+  </div>
+
+  <div class="spine-option">
+    <strong>MOVE 5 · ADVERSARIAL STRESS TEST</strong>
+    Expose /ledger/append to simulated high-error scenarios (ε ~ 10× normal). Measure: (a) how many appends before the Invariant plugin fires, (b) how many before the system fails to recover geodesically, (c) what fraction of information survives compression. TMVES = f(VCSEU) is only meaningful when these numbers exist.
+  </div>
+
+  <div class="spine-option">
+    <strong>MOVE 6 · UKUBONA CATALOG</strong>
+    Write out 5 concrete candidate invariants with their mathematical form. These should be domain-specific — not generic norms. They become the selectable constraint set that different contexts load into the Invariant plugin at runtime.
+  </div>
+
+  <h3>The minimal generative equation</h3>
+  <div class="math-block">
+    θᵗ⁺¹ = Proj_{C(θ)=0}[ θᵗ - η · g(θᵗ)⁻¹ · ∇L(θᵗ, xₜ, εₜ) ]<br><br>
+    <span class="comment">// Proj   = Invariant plugin (Within)</span><br>
+    <span class="comment">// g(θ)⁻¹ = Geodesic plugin (Without)</span><br>
+    <span class="comment">// ∇L     = RLS / error signal</span><br>
+    <span class="comment">// Append θᵗ⁺¹ to ledger — never overwrite</span><br>
+    <span class="comment">// State_i = Σ θₖ (k=0…t)  [foundation equation]</span>
+  </div>
+
+  <p style="margin-top:1.5rem">This single equation contains the full pentad: tensor (xₜ), matrix (g), vector (∇L direction), eigenmode (Proj), scalar (output of h(θᵗ⁺¹)). The plugins are the two operators wrapping the gradient step.</p>
+</section>
+
+</main>
+
+<script>
+function show(id, btn) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function toggleDetail(id) {
+  const panel = document.getElementById(id);
+  const isOpen = panel.classList.contains('open');
+  document.querySelectorAll('.detail-panel').forEach(p => p.classList.remove('open'));
+  document.querySelectorAll('.pentad-cell').forEach(c => c.classList.remove('selected'));
+  if (!isOpen) {
+    panel.classList.add('open');
+    panel.previousElementSibling && panel.previousElementSibling.classList.add('selected');
+    // find the cell that triggered this
+    const cells = document.querySelectorAll('.pentad-cell');
+    cells.forEach(c => {
+      if (c.getAttribute('onclick') && c.getAttribute('onclick').includes(id)) {
+        c.classList.add('selected');
+      }
+    });
+  }
+}
+
+function toggleCritique(id) {
+  const body = document.getElementById(id);
+  body.classList.toggle('open');
+}
+</script>
+</body>
+</html>
